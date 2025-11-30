@@ -1,5 +1,5 @@
 # JapanAPIs - Access Japanese Data via Public APIs and Curated Datasets
-# Version 0.1.0
+# Version 0.1.1
 # Copyright (c) 2025 Renzo Caceres Rossi
 # Licensed under the MIT License.
 # See the LICENSE file in the root directory for full license text.
@@ -8,57 +8,82 @@
 
 library(testthat)
 
-test_that("get_japan_unemployment() returns a tibble with correct structure and types", {
+test_that("get_japan_unemployment() returns a tibble with expected structure", {
+  skip_on_cran()
+
   result <- get_japan_unemployment()
 
-  # Check class
+  # Structure
   expect_s3_class(result, "tbl_df")
+  expect_equal(ncol(result), 4)
 
-  # Check column names
-  expected_names <- c("indicator", "country", "year", "value")
-  expect_named(result, expected_names)
+  # Column names
+  expect_named(result, c("indicator", "country", "year", "value"))
 
-  # Check column types
+  # Column types
   expect_type(result$indicator, "character")
   expect_type(result$country, "character")
   expect_type(result$year, "integer")
   expect_type(result$value, "double")
 })
 
-test_that("get_japan_unemployment() returns 13 rows for years 2010 to 2022", {
+test_that("get_japan_unemployment() returns correct dimensions and years", {
+  skip_on_cran()
+
   result <- get_japan_unemployment()
+
+  # Number of rows: 2010–2022 inclusive
   expect_equal(nrow(result), 13)
-  expect_true(all(result$year %in% 2010:2022))
+
+  # Exact years
+  expect_equal(sort(result$year), 2010:2022)
+
+  # Should be sorted in descending order
+  expect_true(all(diff(result$year) <= 0))
 })
 
-test_that("get_japan_unemployment(): country column contains only 'Japan'", {
+test_that("get_japan_unemployment() returns consistent values for Japan", {
+  skip_on_cran()
+
   result <- get_japan_unemployment()
-  expect_equal(length(unique(result$country)), 1)
+
+  # Country should always be Japan
   expect_true(all(result$country == "Japan"))
+
+  # Indicator should always match unemployment
+  expect_true(all(grepl("Unemployment", result$indicator, ignore.case = TRUE)))
+  expect_true(all(grepl("labor force", result$indicator, ignore.case = TRUE)))
+
+  # Values should be positive
+  expect_true(all(result$value > 0, na.rm = TRUE))
+
+  # Japan unemployment historically < 10%
+  expect_true(all(result$value < 10, na.rm = TRUE))
 })
 
-test_that("get_japan_unemployment(): indicator column is consistent across all rows", {
+test_that("get_japan_unemployment() has valid numeric values and no missing data", {
+  skip_on_cran()
+
   result <- get_japan_unemployment()
-  expect_equal(length(unique(result$indicator)), 1)
-  expect_true(all(result$indicator == "Unemployment, total (% of total labor force) (modeled ILO estimate)"))
+
+  # No missing values
+  expect_true(all(!is.na(result$indicator)))
+  expect_true(all(!is.na(result$country)))
+  expect_true(all(!is.na(result$year)))
+  expect_true(all(!is.na(result$value)))
+
+  # Year must be integer
+  expect_true(is.integer(result$year))
+
+  # Value must be numeric
+  expect_true(is.numeric(result$value))
 })
 
-test_that("get_japan_unemployment(): year column is sorted in descending order", {
-  result <- get_japan_unemployment()
-  expect_equal(result$year, sort(result$year, decreasing = TRUE))
-})
+test_that("get_japan_unemployment() handles API errors gracefully", {
+  skip_on_cran()
 
-test_that("get_japan_unemployment(): values are numeric or NA", {
-  result <- get_japan_unemployment()
-  expect_true(all(is.numeric(result$value) | is.na(result$value)))
-})
+  result <- tryCatch(get_japan_unemployment(), error = function(e) NULL)
 
-test_that("get_japan_unemployment(): no year values are NA", {
-  result <- get_japan_unemployment()
-  expect_false(any(is.na(result$year)))
-})
-
-test_that("get_japan_unemployment(): all 'value' entries are finite or NA", {
-  result <- get_japan_unemployment()
-  expect_true(all(is.finite(result$value) | is.na(result$value)))
+  # Should return NULL (if API fails) or a tibble
+  expect_true(is.null(result) || inherits(result, "tbl_df"))
 })

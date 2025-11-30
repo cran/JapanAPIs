@@ -13,7 +13,7 @@ get_japan_holidays(year)
 \item{year}{An integer indicating the year (e.g., 2024 or 2025).}
 }
 \value{
-A tibble with the following columns:
+A tibble with the following columns, or \code{NULL} if the API is unavailable:
 \itemize{
   \item \code{date}: Date of the holiday (class \code{Date})
   \item \code{local_name}: Holiday name in the local language (Japanese)
@@ -31,7 +31,17 @@ the current status of holidays for the requested year.
 The field names returned are consistent with the API structure.
 }
 \examples{
-get_japan_holidays(2024)
-get_japan_holidays(2025)
+\donttest{
+# Requires internet connection
+result <- get_japan_holidays(2024)
+if (!is.null(result)) {
+  print(result)
+}
+
+result <- get_japan_holidays(2025)
+if (!is.null(result)) {
+  print(result)
+}
+}
 
 }

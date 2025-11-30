@@ -10,7 +10,7 @@ World Bank Open Data API: \url{https://data.worldbank.org/indicator/SH.DYN.MORT}
 get_japan_child_mortality()
 }
 \value{
-A tibble with the following columns:
+A tibble with the following columns, or \code{NULL} if the API is unavailable:
 \itemize{
   \item \code{indicator}: Indicator name (e.g., "Mortality rate, under-5 (per 1,000 live births)")
   \item \code{country}: Country name ("Japan")
@@ -32,8 +32,12 @@ the function returns \code{NULL} with an informative message.
 Requires internet connection.
 }
 \examples{
-if (interactive()) {
-  get_japan_child_mortality()
+\donttest{
+# Requires internet connection
+result <- get_japan_child_mortality()
+if (!is.null(result)) {
+  print(result)
+}
 }
 
 }

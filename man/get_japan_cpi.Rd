@@ -10,7 +10,7 @@ World Bank Open Data API: \url{https://data.worldbank.org/indicator/FP.CPI.TOTL}
 get_japan_cpi()
 }
 \value{
-A tibble with the following columns:
+A tibble with the following columns, or \code{NULL} if the API is unavailable:
 \itemize{
   \item \code{indicator}: Indicator name (e.g., "Consumer price index (2010 = 100)")
   \item \code{country}: Country name ("Japan")
@@ -31,8 +31,12 @@ If the API request fails or returns an error status code, the function returns \
 Requires internet connection. The data is retrieved in real time from the World Bank API.
 }
 \examples{
-if (interactive()) {
-  get_japan_cpi()
+\donttest{
+# Requires internet connection
+result <- get_japan_cpi()
+if (!is.null(result)) {
+  print(result)
+}
 }
 
 }

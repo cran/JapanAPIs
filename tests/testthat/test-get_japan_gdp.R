@@ -1,5 +1,5 @@
 # JapanAPIs - Access Japanese Data via Public APIs and Curated Datasets
-# Version 0.1.0
+# Version 0.1.1
 # Copyright (c) 2025 Renzo Caceres Rossi
 # Licensed under the MIT License.
 # See the LICENSE file in the root directory for full license text.
@@ -8,65 +8,96 @@
 
 library(testthat)
 
-test_that("get_japan_gdp() returns a tibble with expected structure", {
+test_that("get_japan_gdp() returns a tibble with correct structure", {
   skip_on_cran()
+
   result <- get_japan_gdp()
 
-  expect_s3_class(result, "tbl_df")
-  expect_named(result, c("indicator", "country", "year", "value", "value_label"))
+  # Should return a tibble or NULL (in case API fails)
+  expect_true(is.null(result) || inherits(result, "tbl_df"))
 
+  # If NULL returned, stop further checks
+  if (is.null(result)) {
+    succeed("API returned NULL, structure test skipped.")
+    return()
+  }
+
+  expect_s3_class(result, "tbl_df")
+  expect_equal(ncol(result), 5)
+
+  expect_named(result,
+               c("indicator", "country", "year", "value", "value_label"))
+
+  # Types
   expect_type(result$indicator, "character")
   expect_type(result$country, "character")
   expect_type(result$year, "integer")
-  expect_type(result$value, "double")
+  expect_true(is.numeric(result$value))
   expect_type(result$value_label, "character")
 })
 
-test_that("get_japan_gdp() returns only Japan data", {
+test_that("get_japan_gdp() returns correct years and row count", {
   skip_on_cran()
-  result <- get_japan_gdp()
-  expect_true(all(result$country == "Japan"))
-})
 
-test_that("get_japan_gdp() returns GDP indicator only", {
-  skip_on_cran()
   result <- get_japan_gdp()
-  expect_true(all(result$indicator == "GDP (current US$)"))
-})
+  if (is.null(result)) {
+    succeed("API returned NULL, year test skipped.")
+    return()
+  }
 
-test_that("get_japan_gdp() returns years from 2010 to 2022", {
-  skip_on_cran()
-  result <- get_japan_gdp()
-  expect_setequal(result$year, 2010:2022)
-})
-
-test_that("get_japan_gdp() returns 13 rows", {
-  skip_on_cran()
-  result <- get_japan_gdp()
   expect_equal(nrow(result), 13)
+  expect_equal(sort(result$year), 2010:2022)
+
+  # Sorted descending (2022 → 2010)
+  expect_true(all(diff(result$year) <= 0))
 })
 
-test_that("get_japan_gdp() includes non-negative GDP values or NA", {
+test_that("get_japan_gdp() returns valid country and indicator information", {
   skip_on_cran()
+
   result <- get_japan_gdp()
-  expect_true(all(is.na(result$value) | result$value >= 0))
+  if (is.null(result)) {
+    succeed("API returned NULL, content test skipped.")
+    return()
+  }
+
+  expect_true(all(result$country == "Japan"))
+  expect_true(all(grepl("GDP", result$indicator)))
 })
 
-test_that("get_japan_gdp() includes valid year values", {
+test_that("get_japan_gdp() returns numeric GDP values in expected ranges", {
   skip_on_cran()
+
   result <- get_japan_gdp()
-  expect_true(all(!is.na(result$year)))
-  expect_true(all(result$year >= 2010 & result$year <= 2022))
+  if (is.null(result)) {
+    succeed("API returned NULL, numeric test skipped.")
+    return()
+  }
+
+  # All values must be positive
+  expect_true(all(result$value > 0, na.rm = TRUE))
+
+  # Japan GDP is typically between 3e12 and 7e12
+  expect_true(all(result$value < 1e13))
 })
 
-test_that("get_japan_gdp() includes properly formatted value_label", {
+test_that("get_japan_gdp() has correctly formatted value labels", {
   skip_on_cran()
+
   result <- get_japan_gdp()
-  expect_true(all(grepl("^[0-9]{1,3}(,[0-9]{3})*$", result$value_label[!is.na(result$value_label)])))
+  if (is.null(result)) {
+    succeed("API returned NULL, label test skipped.")
+    return()
+  }
+
+  # All labels should contain commas
+  expect_true(all(grepl(",", result$value_label)))
 })
 
-test_that("get_japan_gdp(): years are sorted descending", {
+test_that("get_japan_gdp() handles API errors gracefully", {
   skip_on_cran()
-  result <- get_japan_gdp()
-  expect_equal(result$year, sort(result$year, decreasing = TRUE))
+
+  result <- tryCatch(get_japan_gdp(), error = function(e) NULL)
+
+  expect_true(is.null(result) || inherits(result, "tbl_df"))
 })

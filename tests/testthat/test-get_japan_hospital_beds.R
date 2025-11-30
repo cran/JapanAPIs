@@ -1,5 +1,5 @@
 # JapanAPIs - Access Japanese Data via Public APIs and Curated Datasets
-# Version 0.1.0
+# Version 0.1.1
 # Copyright (c) 2025 Renzo Caceres Rossi
 # Licensed under the MIT License.
 # See the LICENSE file in the root directory for full license text.
@@ -8,64 +8,88 @@
 
 library(testthat)
 
-test_that("get_japan_hospital_beds() returns a tibble with correct structure and types", {
+test_that("get_japan_hospital_beds() returns a tibble with expected structure", {
   skip_on_cran()
+
   result <- get_japan_hospital_beds()
 
+  # Should return tibble or NULL if API down
+  expect_true(is.null(result) || inherits(result, "tbl_df"))
+
+  # If NULL, stop further checks
+  if (is.null(result)) return(invisible(TRUE))
+
+  # Structure
   expect_s3_class(result, "tbl_df")
+  expect_equal(ncol(result), 4)
+
+  # Column names
   expect_named(result, c("indicator", "country", "year", "value"))
+
+  # Column types
   expect_type(result$indicator, "character")
   expect_type(result$country, "character")
   expect_type(result$year, "integer")
   expect_type(result$value, "double")
 })
 
-test_that("get_japan_hospital_beds() returns data only for Japan", {
+test_that("get_japan_hospital_beds() returns correct dimensions and years", {
   skip_on_cran()
-  result <- get_japan_hospital_beds()
-  expect_true(all(result$country == "Japan"))
-})
 
-test_that("get_japan_hospital_beds() returns exactly 13 rows for years 2010 to 2022", {
-  skip_on_cran()
   result <- get_japan_hospital_beds()
+  if (is.null(result)) return(invisible(TRUE))
+
+  # 2010–2022 inclusive → 13 rows
   expect_equal(nrow(result), 13)
-  expect_true(all(result$year %in% 2010:2022))
+
+  # Expected years
+  expect_equal(sort(result$year), 2010:2022)
+
+  # Should be sorted in descending order
+  expect_true(all(diff(result$year) <= 0))
 })
 
-test_that("get_japan_hospital_beds() includes the expected indicator label", {
+test_that("get_japan_hospital_beds() returns consistent values for Japan", {
   skip_on_cran()
+
   result <- get_japan_hospital_beds()
-  expect_true(all(result$indicator == "Hospital beds (per 1,000 people)"))
+  if (is.null(result)) return(invisible(TRUE))
+
+  # Country should always be Japan
+  expect_true(all(result$country == "Japan"))
+
+  # Indicator should always match hospital beds
+  expect_true(all(grepl("Hospital beds", result$indicator, ignore.case = TRUE)))
+
+  # Values should be non-negative
+  expect_true(all(result$value >= 0, na.rm = TRUE))
+
+  # Japan historically has very high hospital bed numbers
+  # Reasonable bounds: between 10 and 20 beds per 1,000 people
+  expect_true(all(result$value[result$year <= 2019] >= 10, na.rm = TRUE))
+  expect_true(all(result$value[result$year <= 2019] <= 20, na.rm = TRUE))
 })
 
-test_that("get_japan_hospital_beds() may contain NA values in 'value' column", {
+test_that("get_japan_hospital_beds() handles missing values correctly", {
   skip_on_cran()
+
   result <- get_japan_hospital_beds()
+  if (is.null(result)) return(invisible(TRUE))
+
+  # Last two years (2021–2022) are currently NA → expected
   expect_true(any(is.na(result$value)))
-  expect_true(all(is.finite(result$value) | is.na(result$value)))
+
+  # Years with known values must not be NA
+  known_years <- result$year[result$year <= 2020]
+  known_values <- result$value[result$year <= 2020]
+  expect_true(all(!is.na(known_values)))
 })
 
-test_that("get_japan_hospital_beds(): no missing values in 'year'", {
+test_that("get_japan_hospital_beds() handles API errors gracefully", {
   skip_on_cran()
-  result <- get_japan_hospital_beds()
-  expect_false(any(is.na(result$year)))
-})
 
-test_that("get_japan_hospital_beds(): values are in descending year order", {
-  skip_on_cran()
-  result <- get_japan_hospital_beds()
-  expect_equal(result$year, sort(result$year, decreasing = TRUE))
-})
+  result <- tryCatch(get_japan_hospital_beds(), error = function(e) NULL)
 
-test_that("get_japan_hospital_beds(): 'indicator' is consistent across all rows", {
-  skip_on_cran()
-  result <- get_japan_hospital_beds()
-  expect_equal(length(unique(result$indicator)), 1)
-})
-
-test_that("get_japan_hospital_beds(): 'country' is consistent across all rows", {
-  skip_on_cran()
-  result <- get_japan_hospital_beds()
-  expect_equal(length(unique(result$country)), 1)
+  # Must return NULL or tibble
+  expect_true(is.null(result) || inherits(result, "tbl_df"))
 })

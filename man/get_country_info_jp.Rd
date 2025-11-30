@@ -10,7 +10,7 @@ REST Countries API: \url{https://restcountries.com/}
 get_country_info_jp()
 }
 \value{
-A tibble with the following 8 columns:
+A tibble with the following 8 columns, or \code{NULL} if the API is unavailable:
 \itemize{
   \item \code{name_common}: Common name of the country.
   \item \code{name_official}: Official name of the country.
@@ -33,12 +33,18 @@ Example API usage: \url{https://restcountries.com/v3.1/name/japan?fullText=true}
 \details{
 The function sends a GET request to the REST Countries API. If the API returns data for Japan,
 the function extracts and returns selected fields as a tibble. If the request fails or
-Japan is not found, it returns \code{NULL} and prints a message.
+Japan is not found, it returns \code{NULL} and prints an informative message.
 }
 \note{
 Requires internet connection. The data is retrieved in real time from the REST Countries API.
 }
 \examples{
-get_country_info_jp()
+\donttest{
+# Requires internet connection
+result <- get_country_info_jp()
+if (!is.null(result)) {
+  print(result)
+}
+}
 
 }

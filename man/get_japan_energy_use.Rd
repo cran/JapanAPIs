@@ -10,7 +10,7 @@ World Bank Open Data API: \url{https://data.worldbank.org/indicator/EG.USE.PCAP.
 get_japan_energy_use()
 }
 \value{
-A tibble with the following columns:
+A tibble with the following columns, or \code{NULL} if the API is unavailable:
 \itemize{
   \item \code{indicator}: Indicator name (e.g., "Energy use (kg of oil equivalent per capita)")
   \item \code{country}: Country name ("Japan")
@@ -32,8 +32,12 @@ the function returns \code{NULL} with an informative message.
 Requires internet connection.
 }
 \examples{
-if (interactive()) {
-  get_japan_energy_use()
+\donttest{
+# Requires internet connection
+result <- get_japan_energy_use()
+if (!is.null(result)) {
+  print(result)
+}
 }
 
 }

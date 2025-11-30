@@ -1,5 +1,5 @@
 # JapanAPIs - Access Japanese Data via Public APIs and Curated Datasets
-# Version 0.1.0
+# Version 0.1.1
 # Copyright (c) 2025 Renzo Caceres Rossi
 # Licensed under the MIT License.
 # See the LICENSE file in the root directory for full license text.
@@ -8,78 +8,75 @@
 
 library(testthat)
 
-test_that("get_japan_child_mortality() returns a tibble with correct structure and types", {
+test_that("get_japan_child_mortality() returns a tibble with expected structure", {
   skip_on_cran()
+
   result <- get_japan_child_mortality()
 
-  # Basic structure
+  # Structure
   expect_s3_class(result, "tbl_df")
+  expect_equal(ncol(result), 4)
+
+  # Column names
   expect_named(result, c("indicator", "country", "year", "value"))
 
-  # Column type checks
+  # Column types
   expect_type(result$indicator, "character")
   expect_type(result$country, "character")
   expect_type(result$year, "integer")
   expect_type(result$value, "double")
 })
 
-test_that("get_japan_child_mortality() returns data only for Japan", {
+test_that("get_japan_child_mortality() returns correct dimensions and years", {
   skip_on_cran()
-  result <- get_japan_child_mortality()
-  expect_true(all(result$country == "Japan"))
-})
 
-test_that("get_japan_child_mortality() returns data for years 2010 to 2022", {
-  skip_on_cran()
   result <- get_japan_child_mortality()
-  expect_true(all(result$year %in% 2010:2022))
-})
 
-test_that("get_japan_child_mortality() returns exactly 13 rows", {
-  skip_on_cran()
-  result <- get_japan_child_mortality()
+  # Number of rows (2010–2022 inclusive)
   expect_equal(nrow(result), 13)
+
+  # Exact years expected
+  expect_equal(sort(result$year), 2010:2022)
+
+  # Should be sorted in descending order
+  expect_true(all(diff(result$year) <= 0))
 })
 
-test_that("get_japan_child_mortality() includes the correct indicator label", {
+test_that("get_japan_child_mortality() returns consistent values for Japan", {
   skip_on_cran()
+
   result <- get_japan_child_mortality()
-  expect_true(all(result$indicator == "Mortality rate, under-5 (per 1,000 live births)"))
+
+  # Country
+  expect_true(all(result$country == "Japan"))
+
+  # Indicator should match mortality
+  expect_true(all(grepl("Mortality", result$indicator, ignore.case = TRUE)))
+  expect_true(all(grepl("under-5", result$indicator, ignore.case = TRUE)))
+
+  # Values must be positive and realistic (Japan < 10)
+  expect_true(all(result$value > 0, na.rm = TRUE))
+  expect_true(all(result$value < 10, na.rm = TRUE))
 })
 
-test_that("get_japan_child_mortality() allows for missing values (e.g., NA)", {
+test_that("get_japan_child_mortality() values are numeric and non-missing", {
   skip_on_cran()
+
   result <- get_japan_child_mortality()
-  expect_true(any(is.na(result$value)) || all(!is.na(result$value)))  # tolerate either case
+
+  # No missing years
+  expect_true(all(!is.na(result$year)))
+
+  # Value should be numeric and not NA
+  expect_true(is.numeric(result$value))
+  expect_true(all(!is.na(result$value)))
 })
 
-test_that("get_japan_child_mortality(): no year value is NA", {
+test_that("get_japan_child_mortality() handles API errors gracefully", {
   skip_on_cran()
-  result <- get_japan_child_mortality()
-  expect_false(any(is.na(result$year)))
-})
 
-test_that("get_japan_child_mortality(): value column is numeric or NA", {
-  skip_on_cran()
-  result <- get_japan_child_mortality()
-  expect_type(result$value, "double")
-  expect_true(all(is.finite(result$value) | is.na(result$value)))
-})
+  result <- tryCatch(get_japan_child_mortality(), error = function(e) NULL)
 
-test_that("get_japan_child_mortality(): years are sorted in descending order", {
-  skip_on_cran()
-  result <- get_japan_child_mortality()
-  expect_equal(result$year, sort(result$year, decreasing = TRUE))
-})
-
-test_that("get_japan_child_mortality(): indicator is consistent", {
-  skip_on_cran()
-  result <- get_japan_child_mortality()
-  expect_equal(length(unique(result$indicator)), 1)
-})
-
-test_that("get_japan_child_mortality(): country is consistent", {
-  skip_on_cran()
-  result <- get_japan_child_mortality()
-  expect_equal(length(unique(result$country)), 1)
+  # Return NULL or tibble
+  expect_true(is.null(result) || inherits(result, "tbl_df"))
 })

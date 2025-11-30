@@ -10,7 +10,7 @@ World Bank Open Data API: \url{https://data.worldbank.org/indicator/SL.UEM.TOTL.
 get_japan_unemployment()
 }
 \value{
-A tibble with the following columns:
+A tibble with the following columns, or \code{NULL} if the API is unavailable:
 \itemize{
   \item \code{indicator}: Indicator name (e.g., "Unemployment, total (% of total labor force)")
   \item \code{country}: Country name ("Japan")
@@ -31,8 +31,12 @@ If the API request fails or returns an error status code, the function returns \
 Requires internet connection. The data is retrieved in real time from the World Bank API.
 }
 \examples{
-if (interactive()) {
-  get_japan_unemployment()
+\donttest{
+# Requires internet connection
+result <- get_japan_unemployment()
+if (!is.null(result)) {
+  print(result)
+}
 }
 
 }

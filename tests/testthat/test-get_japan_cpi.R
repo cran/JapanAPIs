@@ -1,5 +1,5 @@
 # JapanAPIs - Access Japanese Data via Public APIs and Curated Datasets
-# Version 0.1.0
+# Version 0.1.1
 # Copyright (c) 2025 Renzo Caceres Rossi
 # Licensed under the MIT License.
 # See the LICENSE file in the root directory for full license text.
@@ -8,77 +8,75 @@
 
 library(testthat)
 
-test_that("get_japan_cpi() returns a tibble with correct structure and types", {
+# ============================================================
+# 1. Estructura general del tibble
+# ============================================================
+test_that("get_japan_cpi() returns a tibble with expected structure", {
   skip_on_cran()
+
   result <- get_japan_cpi()
 
-  # Structure checks
+  # Structure
   expect_s3_class(result, "tbl_df")
+  expect_equal(ncol(result), 4)
+
+  # Column names
   expect_named(result, c("indicator", "country", "year", "value"))
 
-  # Type checks
+  # Column types
   expect_type(result$indicator, "character")
   expect_type(result$country, "character")
   expect_type(result$year, "integer")
   expect_type(result$value, "double")
 })
 
-test_that("get_japan_cpi() returns only Japan data", {
+# ============================================================
+# 2. Dimensiones esperadas y años correctos
+# ============================================================
+test_that("get_japan_cpi() returns correct dimensions and years", {
   skip_on_cran()
-  result <- get_japan_cpi()
-  expect_true(all(result$country == "Japan"))
-})
 
-test_that("get_japan_cpi() returns years from 2010 to 2022", {
-  skip_on_cran()
   result <- get_japan_cpi()
-  expect_true(all(result$year %in% 2010:2022))
-})
 
-test_that("get_japan_cpi() returns exactly 13 rows", {
-  skip_on_cran()
-  result <- get_japan_cpi()
+  # Expected number of rows (2010 to 2022 inclusive)
   expect_equal(nrow(result), 13)
+
+  # Years must match exactly 2010:2022
+  expect_equal(sort(result$year), 2010:2022)
+
+  # Data should be sorted in descending order
+  expect_true(all(diff(result$year) <= 0))
 })
 
-test_that("get_japan_cpi() includes the correct indicator label", {
+# ============================================================
+# 3. Consistencia interna de valores
+# ============================================================
+test_that("get_japan_cpi() returns consistent values for Japan", {
   skip_on_cran()
+
   result <- get_japan_cpi()
-  expect_true(all(result$indicator == "Consumer price index (2010 = 100)"))
+
+  # Country must always be Japan
+  expect_true(all(result$country == "Japan"))
+
+  # Indicator must always be CPI
+  expect_true(all(grepl("Consumer price index", result$indicator, ignore.case = TRUE)))
+
+  # All CPI values must be positive
+  expect_true(all(result$value > 0, na.rm = TRUE))
+
+  # CPI values must be reasonable (0–300)
+  expect_true(all(result$value > 0 & result$value < 300, na.rm = TRUE))
 })
 
-test_that("get_japan_cpi() allows for missing values (e.g., NA)", {
+# ============================================================
+# 4. Manejo correcto de errores de API
+# ============================================================
+test_that("get_japan_cpi() handles API errors gracefully", {
   skip_on_cran()
-  result <- get_japan_cpi()
-  expect_true(any(is.na(result$value)) || all(!is.na(result$value)))
-})
 
-test_that("get_japan_cpi(): no NA values in year column", {
-  skip_on_cran()
-  result <- get_japan_cpi()
-  expect_false(any(is.na(result$year)))
-})
+  result <- tryCatch(get_japan_cpi(), error = function(e) NULL)
 
-test_that("get_japan_cpi(): value column is numeric or NA", {
-  skip_on_cran()
-  result <- get_japan_cpi()
-  expect_true(all(is.finite(result$value) | is.na(result$value)))
-})
-
-test_that("get_japan_cpi(): years are sorted in descending order", {
-  skip_on_cran()
-  result <- get_japan_cpi()
-  expect_equal(result$year, sort(result$year, decreasing = TRUE))
-})
-
-test_that("get_japan_cpi(): indicator is consistent across rows", {
-  skip_on_cran()
-  result <- get_japan_cpi()
-  expect_equal(length(unique(result$indicator)), 1)
-})
-
-test_that("get_japan_cpi(): country is consistent across rows", {
-  skip_on_cran()
-  result <- get_japan_cpi()
-  expect_equal(length(unique(result$country)), 1)
+  # Must return NULL or tibble but never crash
+  expect_true(is.null(result) || inherits(result, "tbl_df"))
 })

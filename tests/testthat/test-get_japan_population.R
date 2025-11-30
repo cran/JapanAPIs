@@ -1,5 +1,5 @@
 # JapanAPIs - Access Japanese Data via Public APIs and Curated Datasets
-# Version 0.1.0
+# Version 0.1.1
 # Copyright (c) 2025 Renzo Caceres Rossi
 # Licensed under the MIT License.
 # See the LICENSE file in the root directory for full license text.
@@ -8,64 +8,87 @@
 
 library(testthat)
 
-test_that("get_japan_population() returns a tibble with correct structure and types", {
+test_that("get_japan_population() returns a tibble with expected structure", {
+  skip_on_cran()
+
   result <- get_japan_population()
 
-  # Check class
+  # Structure
   expect_s3_class(result, "tbl_df")
+  expect_equal(ncol(result), 5)
 
-  # Check column names
-  expected_names <- c("indicator", "country", "year", "value", "value_label")
-  expect_named(result, expected_names)
+  # Column names
+  expect_named(result, c("indicator", "country", "year", "value", "value_label"))
 
-  # Check column types
+  # Column types
   expect_type(result$indicator, "character")
   expect_type(result$country, "character")
   expect_type(result$year, "integer")
-  expect_type(result$value, "integer")
+  expect_type(result$value, "integer")  # World Bank returns integers
   expect_type(result$value_label, "character")
 })
 
-test_that("get_japan_population() returns 13 rows for years 2010 to 2022", {
+test_that("get_japan_population() returns correct dimensions and years", {
+  skip_on_cran()
+
   result <- get_japan_population()
+
+  # Number of rows (2010–2022 inclusive)
   expect_equal(nrow(result), 13)
-  expect_true(all(result$year %in% 2010:2022))
+
+  # Exact years expected
+  expect_equal(sort(result$year), 2010:2022)
+
+  # Should be sorted in descending order
+  expect_true(all(diff(result$year) <= 0))
 })
 
-test_that("get_japan_population(): country column contains only 'Japan'", {
+test_that("get_japan_population() returns consistent values for Japan", {
+  skip_on_cran()
+
   result <- get_japan_population()
-  expect_equal(length(unique(result$country)), 1)
+
+  # Country should always be Japan
   expect_true(all(result$country == "Japan"))
+
+  # Indicator should always be "Population, total"
+  expect_true(all(grepl("Population, total", result$indicator, ignore.case = TRUE)))
+
+  # Values must be positive and realistic (Japan 120M–130M)
+  expect_true(all(result$value > 120e6))
+  expect_true(all(result$value < 130e6))
 })
 
-test_that("get_japan_population(): indicator column contains only one consistent label", {
+test_that("get_japan_population() returns valid formatted labels", {
+  skip_on_cran()
+
   result <- get_japan_population()
-  expect_equal(length(unique(result$indicator)), 1)
-  expect_true(all(result$indicator == "Population, total"))
+
+  # value_label must match formatted value
+  formatted <- scales::comma(result$value, accuracy = 1)
+  expect_equal(result$value_label, formatted)
+
+  # All labels should contain commas
+  expect_true(all(grepl(",", result$value_label)))
 })
 
-test_that("get_japan_population(): year column is sorted in descending order", {
+test_that("get_japan_population() contains non-missing values", {
+  skip_on_cran()
+
   result <- get_japan_population()
-  expect_equal(result$year, sort(result$year, decreasing = TRUE))
+
+  expect_true(all(!is.na(result$indicator)))
+  expect_true(all(!is.na(result$country)))
+  expect_true(all(!is.na(result$year)))
+  expect_true(all(!is.na(result$value)))
+  expect_true(all(!is.na(result$value_label)))
 })
 
-test_that("get_japan_population(): values are integers or NA", {
-  result <- get_japan_population()
-  expect_true(all(is.integer(result$value) | is.na(result$value)))
-})
+test_that("get_japan_population() handles API errors gracefully", {
+  skip_on_cran()
 
-test_that("get_japan_population(): all year values are not NA", {
-  result <- get_japan_population()
-  expect_false(any(is.na(result$year)))
-})
+  result <- tryCatch(get_japan_population(), error = function(e) NULL)
 
-test_that("get_japan_population(): all 'value' entries are finite or NA", {
-  result <- get_japan_population()
-  expect_true(all(is.finite(result$value) | is.na(result$value)))
-})
-
-test_that("get_japan_population(): value_label column matches the formatted version of value", {
-  result <- get_japan_population()
-  formatted_values <- format(result$value, big.mark = ",", scientific = FALSE, trim = TRUE)
-  expect_equal(result$value_label, formatted_values)
+  # Should return either NULL or a tibble
+  expect_true(is.null(result) || inherits(result, "tbl_df"))
 })

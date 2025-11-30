@@ -10,7 +10,7 @@ World Bank Open Data API: \url{https://data.worldbank.org/indicator/SE.ADT.LITR.
 get_japan_literacy_rate()
 }
 \value{
-A tibble with the following columns:
+A tibble with the following columns, or \code{NULL} if the API is unavailable:
 \itemize{
   \item \code{indicator}: Indicator name (e.g., "Literacy rate, adult total (% of people ages 15 and above)")
   \item \code{country}: Country name ("Japan")
@@ -29,10 +29,15 @@ If the API request fails or returns an error status code, the function returns \
 }
 \note{
 Requires internet connection. The data is retrieved in real time from the World Bank API.
+Note that literacy rate data for Japan may not be available for all years in the World Bank database.
 }
 \examples{
-if (interactive()) {
-  get_japan_literacy_rate()
+\donttest{
+# Requires internet connection
+result <- get_japan_literacy_rate()
+if (!is.null(result)) {
+  print(result)
+}
 }
 
 }
